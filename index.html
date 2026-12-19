@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102b24">
+  <title>聖誕交換禮物抽籤</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: system-ui, "Microsoft JhengHei", sans-serif;
+      --forest: #102b24;
+      --cream: #fff4df;
+      --muted: #bdcbbd;
+      --gold: #f2cb86;
+      --line: #dccca943;
+      --red: #9b3440;
+      --error: #ffd0c9;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      background: radial-gradient(ellipse at 50% 0%, #244939 0%, var(--forest) 49%, #0b201a 100%);
+      color: var(--cream);
+    }
+
+    main { width: min(100% - 2.5rem, 58rem); margin: auto; padding: clamp(2.25rem, 8vw, 5rem) 0 2.5rem; }
+    header { margin-bottom: clamp(1.5rem, 5vw, 2.75rem); text-align: center; }
+
+    .ornament { display: flex; align-items: center; justify-content: center; gap: .8rem; color: var(--gold); font-size: 1.35rem; }
+    .ornament::before, .ornament::after { content: ""; width: 2.4rem; height: 1px; background: var(--line); }
+
+    h1, h2, p { margin: 0; }
+    h1 { margin: .45rem 0 .75rem; font-family: "Noto Serif TC", "PMingLiU", "Songti TC", serif; font-size: clamp(2.15rem, 7vw, 4.3rem); letter-spacing: .06em; line-height: 1.15; }
+    header p, .muted { color: var(--muted); line-height: 1.6; }
+
+    .board {
+      display: grid;
+      grid-template-columns: 1.02fr 1fr;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 1.5rem;
+      background: #172f27;
+      box-shadow: 0 1.4rem 4rem #0004;
+    }
+
+    .stage {
+      display: grid;
+      align-content: center;
+      justify-items: center;
+      min-width: 0;
+      padding: 1.5rem 1.5rem 2rem;
+      background: radial-gradient(ellipse at 50% 40%, #31533e, #213d2e 62%, #1b352a);
+      border-right: 1px solid var(--line);
+    }
+
+    .illustration { position: relative; width: min(100%, 19rem); height: 15rem; isolation: isolate; }
+    .halo { position: absolute; inset: 1.2rem 2.3rem .4rem; border: 1px solid #f2cb862c; border-radius: 50%; }
+    .halo::before { content: ""; position: absolute; inset: .6rem; border: 1px dashed #f2cb8629; border-radius: inherit; }
+    .sparkle { position: absolute; color: var(--gold); line-height: 1; }
+    .sparkle.one { left: 12%; top: 30%; font-size: 1.45rem; }
+    .sparkle.two { right: 13%; top: 17%; font-size: 1.1rem; }
+    .sparkle.three { right: 9%; top: 54%; font-size: .75rem; }
+    .sparkle.four { left: 17%; bottom: 14%; font-size: .7rem; }
+    .sparkle.five { right: 16%; bottom: 12%; font-size: 1.2rem; }
+
+    .cup {
+      position: absolute;
+      left: 50%;
+      bottom: 1.4rem;
+      width: 8.8rem;
+      height: 7.65rem;
+      transform: translateX(-50%);
+    }
+
+    .cup::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      border-radius: .65rem .65rem 1.5rem 1.5rem;
+      background: linear-gradient(100deg, #752632, #a6414a 45%, #8d2d3a);
+      box-shadow: inset 0 0 0 1px #e2877770, 0 .75rem 1.4rem #0b201a85;
+    }
+
+    .cup::after { content: ""; position: absolute; z-index: 2; inset: .85rem .65rem .65rem; border: 1px solid #ffcb9175; border-radius: .2rem .2rem 1.1rem 1.1rem; }
+    .rim { position: absolute; z-index: 3; inset: -.15rem -.23rem auto; height: .6rem; border-radius: .35rem; border: 1px solid #e9937d; background: #bd5961; }
+    .seal { position: absolute; z-index: 3; inset: 0; display: grid; place-items: center; color: #ffd391; font: 3rem/1 Georgia, serif; padding-top: .22rem; }
+
+    .ticket {
+      position: absolute;
+      bottom: 77%;
+      width: 1.78rem;
+      height: 4.35rem;
+      border: 2px solid #f2d29d;
+      border-radius: .48rem .48rem .2rem .2rem;
+      background: repeating-linear-gradient(135deg, #f9e9c8 0 .52rem, #ac4a50 .52rem .72rem, #f9e9c8 .72rem .88rem, #ac4a50 .88rem .97rem, #f9e9c8 .97rem 1.5rem);
+      box-shadow: 0 .28rem .55rem #14291f6e;
+      transform-origin: 50% 95%;
+    }
+
+    .ticket:nth-child(1) { left: .65rem; transform: rotate(-23deg); }
+    .ticket:nth-child(2) { left: 2.15rem; height: 5.15rem; transform: rotate(-10deg); }
+    .ticket:nth-child(3) { left: 3.55rem; height: 5.5rem; transform: rotate(5deg); }
+    .ticket:nth-child(4) { left: 5rem; height: 4.9rem; transform: rotate(15deg); }
+    .ticket:nth-child(5) { left: 6.3rem; transform: rotate(24deg); }
+
+    .status { width: min(100%, 17.75rem); text-align: center; }
+    .status-text { color: var(--cream); font-weight: 650; }
+    progress { display: block; width: 100%; height: .45rem; margin-top: .75rem; appearance: none; border: 0; border-radius: 99px; background: #101f19; }
+    progress::-webkit-progress-bar { background: #101f19; border-radius: 99px; }
+    progress::-webkit-progress-value { background: var(--gold); border-radius: 99px; }
+    progress::-moz-progress-bar { background: var(--gold); border-radius: 99px; }
+
+    .latest-result {
+      margin-top: .9rem;
+      padding: .6rem .8rem;
+      border: 1px solid #f2cb8670;
+      border-radius: .65rem;
+      background: #142f25;
+      color: var(--gold);
+      font-size: clamp(1rem, 4vw, 1.2rem);
+      font-weight: 750;
+      overflow-wrap: anywhere;
+    }
+
+    .history { margin-top: 1rem; padding: clamp(1.1rem, 3.5vw, 1.7rem); border: 1px solid var(--line); border-radius: 1.25rem; background: #172f27; }
+    .history ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: .5rem; padding: 0; margin: .85rem 0 0; list-style: none; }
+    .history li { padding: .65rem .85rem; border: 1px solid var(--line); border-radius: .65rem; background: #10271f; overflow-wrap: anywhere; }
+    .history strong { color: var(--gold); }
+
+    .controls { display: grid; min-width: 0; min-height: 24rem; align-content: center; gap: 1.55rem; padding: clamp(1.45rem, 4.8vw, 2.9rem); }
+    h2 { font-size: 1.45rem; line-height: 1.25; }
+    form p.muted { margin: .45rem 0 1.35rem; }
+    label { display: block; margin-bottom: .5rem; font-size: .9375rem; font-weight: 650; }
+
+    input, button { font: inherit; }
+    input {
+      width: 100%;
+      padding: .75rem .9rem;
+      border: 1px solid #f3dfab59;
+      border-radius: .65rem;
+      background: #0e241d;
+      color: var(--cream);
+    }
+
+    input::placeholder { color: #a8b7aa; }
+    input[aria-invalid="true"] { border-color: var(--error); }
+    :focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+
+    button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 2.75rem;
+      border: 1px solid transparent;
+      border-radius: .65rem;
+      padding: .72rem 1rem;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .primary { width: 100%; margin-top: .85rem; background: var(--red); border-color: #d87979; color: #fff8ea; }
+    .primary:hover { background: #ad3e4c; }
+    .secondary { background: transparent; border-color: var(--line); color: var(--cream); }
+    .secondary:hover, .text-button:hover { background: #f1dfb618; }
+    .text-button { justify-self: start; padding-inline: .65rem; margin-left: -.65rem; background: transparent; color: var(--gold); }
+    .error { margin-top: .55rem; color: var(--error); font-size: .9375rem; line-height: 1.45; }
+    .done p { margin-top: .5rem; }
+
+    dialog {
+      width: min(100% - 2rem, 24rem);
+      max-height: calc(100% - 2rem);
+      padding: 1.8rem;
+      border: 1px solid #f2cb869e;
+      border-radius: 1.25rem;
+      background: #203b2f;
+      color: var(--cream);
+      box-shadow: 0 1rem 4rem #0008;
+      text-align: center;
+    }
+
+    dialog::backdrop { background: #091710cf; }
+    dialog .muted { margin: .65rem 0; }
+    .dialog-actions { display: flex; gap: .65rem; margin-top: 1.15rem; }
+    .dialog-actions button { flex: 1; margin: 0; }
+
+    @media (max-width: 41rem) {
+      .board { grid-template-columns: 1fr; }
+      .stage { border-right: 0; border-bottom: 1px solid var(--line); padding-top: .55rem; padding-bottom: 1.1rem; }
+      .illustration { height: 12.75rem; }
+      .cup { bottom: .35rem; transform: translateX(-50%) scale(.86); transform-origin: bottom center; }
+      .controls { min-height: 0; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="ornament" aria-hidden="true">✦</div>
+      <h1>聖誕交換禮物</h1>
+      <p>輸入自己的號碼，抽出要拿的禮物。</p>
+    </header>
+
+    <section class="board" aria-label="交換禮物抽籤">
+      <div class="stage">
+        <div class="illustration" aria-hidden="true">
+          <div class="halo"></div>
+          <span class="sparkle one">✦</span><span class="sparkle two">✧</span>
+          <span class="sparkle three">✦</span><span class="sparkle four">✧</span><span class="sparkle five">✦</span>
+          <div class="cup">
+            <span class="ticket"></span><span class="ticket"></span><span class="ticket"></span>
+            <span class="ticket"></span><span class="ticket"></span><span class="rim"></span>
+            <span class="seal">✧</span>
+          </div>
+        </div>
+        <div class="status">
+          <p id="status-text" class="status-text" role="status">籤筒尚未建立</p>
+          <progress id="progress" value="0" max="1" aria-label="抽籤進度" hidden></progress>
+          <p id="latest-result" class="latest-result" tabindex="-1" hidden></p>
+        </div>
+      </div>
+
+      <div class="controls">
+        <form id="setup-form" novalidate>
+          <h2>建立籤筒</h2>
+          <p class="muted">參加者和禮物都從 1 號編到總人數。</p>
+          <label for="total">參加總人數</label>
+          <input id="total" type="text" inputmode="numeric" autocomplete="off" placeholder="例如 12" aria-describedby="total-error" required>
+          <p id="total-error" class="error" role="alert" hidden></p>
+          <button class="primary" type="submit">建立籤筒</button>
+        </form>
+
+        <form id="draw-form" novalidate hidden>
+          <h2>抽一支籤</h2>
+          <p class="muted">每人抽一次，且不會抽到同號禮物。</p>
+          <label for="person">你的號碼</label>
+          <input id="person" type="text" inputmode="numeric" autocomplete="off" aria-describedby="person-error" required>
+          <p id="person-error" class="error" role="alert" hidden></p>
+          <button class="primary" type="submit">抽籤</button>
+        </form>
+
+        <div id="done" class="done" hidden>
+          <h2>大家都抽完了</h2>
+          <p class="muted">每位參加者都抽到了一份禮物。</p>
+        </div>
+
+        <button id="reset" class="text-button" type="button" hidden>重新開始</button>
+      </div>
+    </section>
+    <section id="history" class="history" aria-labelledby="history-heading" hidden>
+      <h2 id="history-heading">抽籤紀錄</h2>
+      <ul id="history-list" role="list"></ul>
+    </section>
+  </main>
+
+  <dialog id="reset-dialog" aria-labelledby="reset-heading" aria-describedby="reset-description">
+    <h2 id="reset-heading">重新開始抽籤？</h2>
+    <p id="reset-description" class="muted">這輪的抽籤結果和進度都會清除。</p>
+    <form method="dialog" class="dialog-actions">
+      <button class="secondary" value="cancel" autofocus>取消</button>
+      <button class="primary" value="reset">清除這一輪</button>
+    </form>
+  </dialog>
+
+  <script>
+    'use strict';
+
+    const MAX_TOTAL = 100000;
+    const STORAGE_KEY = 'christmas-gift-draw-v1';
+    const setupForm = document.querySelector('#setup-form');
+    const drawForm = document.querySelector('#draw-form');
+    const totalInput = document.querySelector('#total');
+    const personInput = document.querySelector('#person');
+    const totalError = document.querySelector('#total-error');
+    const personError = document.querySelector('#person-error');
+    const resetButton = document.querySelector('#reset');
+    const resetDialog = document.querySelector('#reset-dialog');
+    const latestResult = document.querySelector('#latest-result');
+    const historySection = document.querySelector('#history');
+    const historyList = document.querySelector('#history-list');
+    const statusText = document.querySelector('#status-text');
+    const progress = document.querySelector('#progress');
+    const done = document.querySelector('#done');
+
+    let round = loadRound();
+
+    function createGiftNumbers(total) {
+      const giftNumbers = Array.from({ length: total }, (_, index) => index + 1);
+      // A full shuffle without fixed points lets people draw in any order.
+      do {
+        for (let index = total - 1; index > 0; index--) {
+          const other = Math.floor(Math.random() * (index + 1));
+          [giftNumbers[index], giftNumbers[other]] = [giftNumbers[other], giftNumbers[index]];
+        }
+      } while (giftNumbers.some((number, index) => number === index + 1));
+      return giftNumbers;
+    }
+
+    function loadRound() {
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY));
+        if (!saved) return null;
+        const giftNumbers = saved.giftNumbers ?? saved.recipients;
+        const { drawn } = saved;
+        if (!Array.isArray(giftNumbers) || !Array.isArray(drawn)) return null;
+        const total = giftNumbers.length;
+        if (total < 2 || total > MAX_TOTAL) return null;
+        const isParticipant = (number) => Number.isInteger(number) && number >= 1 && number <= total;
+        if (giftNumbers.some((number, index) => !isParticipant(number) || number === index + 1) ||
+            new Set(giftNumbers).size !== total || drawn.some((number) => !isParticipant(number))) return null;
+        return { giftNumbers, drawn: new Set(drawn) };
+      } catch {
+        return null;
+      }
+    }
+
+    function saveRound() {
+      try {
+        if (round) {
+          sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ giftNumbers: round.giftNumbers, drawn: [...round.drawn] }));
+        } else {
+          sessionStorage.removeItem(STORAGE_KEY);
+        }
+      } catch {
+        // Some browser settings block local-file storage. The current tab still works.
+      }
+    }
+
+    function readNumber(input) {
+      const value = input.value.trim().replace(/[０-９]/g, (digit) => String.fromCharCode(digit.charCodeAt(0) - 0xfee0));
+      return /^[0-9]+$/.test(value) ? Number(value) : NaN;
+    }
+
+    function setError(input, error, message = '') {
+      error.hidden = !message;
+      error.textContent = message;
+      if (message) {
+        input.setAttribute('aria-invalid', 'true');
+        input.focus();
+      } else {
+        input.removeAttribute('aria-invalid');
+      }
+    }
+
+    function appendResult(person) {
+      const gift = `${round.giftNumbers[person - 1]} 號禮物`;
+      const row = document.createElement('li');
+      const giftLabel = document.createElement('strong');
+      giftLabel.textContent = gift;
+      row.append(`${person} 號抽到 `, giftLabel);
+      historyList.append(row);
+      latestResult.textContent = row.textContent;
+    }
+
+    function render() {
+      const total = round?.giftNumbers.length ?? 0;
+      const drawn = round?.drawn.size ?? 0;
+      setupForm.hidden = Boolean(round);
+      drawForm.hidden = !round || drawn === total;
+      done.hidden = !round || drawn < total;
+      resetButton.hidden = !round;
+      progress.hidden = !round;
+      latestResult.hidden = drawn === 0;
+      historySection.hidden = drawn === 0;
+      progress.max = total || 1;
+      progress.value = drawn;
+      statusText.textContent = round ? `已抽 ${drawn} / ${total} 人` : '籤筒尚未建立';
+      personInput.placeholder = round ? `輸入 1 到 ${total}` : '';
+    }
+
+    setupForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      if (round) return;
+      const total = readNumber(totalInput);
+      if (!Number.isInteger(total) || total < 2 || total > MAX_TOTAL) {
+        setError(totalInput, totalError, '請輸入 2 到 100,000 之間的整數。');
+        return;
+      }
+
+      round = { giftNumbers: createGiftNumbers(total), drawn: new Set() };
+      saveRound();
+      render();
+      personInput.focus();
+    });
+
+    drawForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      if (!round) return;
+      const person = readNumber(personInput);
+      const total = round.giftNumbers.length;
+      if (!Number.isInteger(person) || person < 1 || person > total) {
+        setError(personInput, personError, `請輸入 1 到 ${total} 之間的整數。`);
+        return;
+      }
+      if (round.drawn.has(person)) {
+        setError(personInput, personError, `${person} 號已經抽過了。`);
+        return;
+      }
+
+      round.drawn.add(person);
+      saveRound();
+      appendResult(person);
+      personInput.value = '';
+      setError(personInput, personError);
+      render();
+      latestResult.focus();
+    });
+
+    totalInput.addEventListener('input', () => setError(totalInput, totalError));
+    personInput.addEventListener('input', () => setError(personInput, personError));
+
+    resetButton.addEventListener('click', () => {
+      resetDialog.returnValue = '';
+      resetDialog.showModal();
+    });
+
+    resetDialog.addEventListener('close', () => {
+      if (resetDialog.returnValue !== 'reset') return;
+      round = null;
+      saveRound();
+      setupForm.reset();
+      drawForm.reset();
+      historyList.replaceChildren();
+      latestResult.textContent = '';
+      setError(totalInput, totalError);
+      setError(personInput, personError);
+      render();
+      totalInput.focus();
+    });
+
+    if (round) {
+      for (const person of round.drawn) appendResult(person);
+    }
+    render();
+  </script>
+</body>
+</html>
