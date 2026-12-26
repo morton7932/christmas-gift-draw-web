@@ -33,6 +33,11 @@
 
     .ornament { display: flex; align-items: center; justify-content: center; gap: .8rem; color: var(--gold); font-size: 1.35rem; }
     .ornament::before, .ornament::after { content: ""; width: 2.4rem; height: 1px; background: var(--line); }
+    #santa { background: transparent; font-size: 1.8rem; padding: 0; width: 2.8rem; touch-action: manipulation; user-select: none; }
+    #manual-form { text-align: left; }
+    #manual-form label { margin-top: .85rem; }
+    .pair { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
+    .pair input, #manual-total { margin-top: .4rem; }
 
     h1, h2, p { margin: 0; }
     h1 { margin: .45rem 0 .75rem; font-family: "Noto Serif TC", "PMingLiU", "Songti TC", serif; font-size: clamp(2.15rem, 7vw, 4.3rem); letter-spacing: .06em; line-height: 1.15; }
@@ -201,7 +206,7 @@
 <body>
   <main>
     <header>
-      <div class="ornament" aria-hidden="true">✦</div>
+      <div class="ornament"><button id="santa" type="button" aria-label="聖誕老公公，連按三次補登抽籤紀錄">🎅</button></div>
       <h1>聖誕交換禮物</h1>
       <p>輸入自己的號碼，抽出要拿的禮物。</p>
     </header>
@@ -257,6 +262,23 @@
       <ul id="history-list" role="list"></ul>
     </section>
   </main>
+
+  <dialog id="manual-dialog" aria-labelledby="manual-heading">
+    <h2 id="manual-heading">補登抽籤紀錄</h2>
+    <p class="muted" id="manual-hint"></p>
+    <form id="manual-form" autocomplete="off" novalidate>
+      <label id="manual-setup">參加總人數<input id="manual-total" inputmode="numeric" placeholder="例如 12"></label>
+      <div class="pair">
+        <label>抽籤者號碼<input id="manual-person" inputmode="numeric" placeholder="例如 1"></label>
+        <label>抽到的禮物號碼<input id="manual-gift" inputmode="numeric" placeholder="例如 4"></label>
+      </div>
+      <p id="manual-error" class="error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button class="secondary" type="button" id="manual-cancel">取消</button>
+        <button class="primary" type="submit">確認補登</button>
+      </div>
+    </form>
+  </dialog>
 
   <dialog id="reset-dialog" aria-labelledby="reset-heading" aria-describedby="reset-description">
     <h2 id="reset-heading">重新開始抽籤？</h2>
@@ -388,6 +410,72 @@
       personInput.focus();
     });
 
+    const manualDialog = document.querySelector('#manual-dialog');
+    const manualForm = document.querySelector('#manual-form');
+    const manualTotal = document.querySelector('#manual-total');
+    const manualPerson = document.querySelector('#manual-person');
+    const manualGift = document.querySelector('#manual-gift');
+    const manualError = document.querySelector('#manual-error');
+    let taps = [];
+
+    document.querySelector('#santa').addEventListener('click', () => {
+      const now = performance.now();
+      taps = taps.filter(time => now - time < 1500);
+      taps.push(now);
+      if (taps.length < 3) return;
+      taps = [];
+      manualForm.reset();
+      manualError.hidden = true;
+      document.querySelector('#manual-setup').hidden = Boolean(round);
+      document.querySelector('#manual-hint').textContent = round
+        ? `本輪共 ${round.giftNumbers.length} 人。請輸入已抽出的號碼。`
+        : '請填入原本的總人數，再補登第一筆紀錄。';
+      manualDialog.showModal();
+    });
+    document.querySelector('#manual-cancel').addEventListener('click', () => manualDialog.close());
+    manualForm.addEventListener('input', () => { manualError.hidden = true; });
+
+    function showManualError(message) {
+      manualError.textContent = message;
+      manualError.hidden = false;
+    }
+
+    manualForm.addEventListener('submit', event => {
+      event.preventDefault();
+      const total = round?.giftNumbers.length ?? readNumber(manualTotal);
+      const person = readNumber(manualPerson);
+      const gift = readNumber(manualGift);
+      if (!Number.isInteger(total) || total < 2 || total > MAX_TOTAL) {
+        return showManualError('總人數請填 2 到 100,000 之間的整數。');
+      }
+      if (![person, gift].every(n => Number.isInteger(n) && n >= 1 && n <= total)) {
+        return showManualError(`兩個號碼都要是 1 到 ${total} 之間的整數。`);
+      }
+      if (person === gift) return showManualError('不能抽到同號禮物。');
+      const gifts = round?.giftNumbers ?? createGiftNumbers(total);
+      const owner = gifts.indexOf(gift) + 1;
+      if (round?.drawn.has(person)) return showManualError(`${person} 號已有抽籤紀錄。`);
+      if (round?.drawn.has(owner)) return showManualError(`${gift} 號禮物已由 ${owner} 號抽走。`);
+
+      // Swap only unrevealed gifts. A third participant can break a self-match.
+      const spare = gifts[person - 1];
+      if (spare === owner) {
+        const third = gifts.findIndex((_, i) =>
+          i + 1 !== person && i + 1 !== owner && !round?.drawn.has(i + 1));
+        if (third === -1) {
+          return showManualError(`這樣會讓 ${owner} 號只剩同號禮物可抽，請核對紀錄。`);
+        }
+        gifts[owner - 1] = gifts[third];
+        gifts[third] = spare;
+      } else {
+        gifts[owner - 1] = spare;
+      }
+      gifts[person - 1] = gift;
+      round ??= { giftNumbers: gifts, drawn: new Set() };
+      manualDialog.close();
+      recordDraw(person);
+    });
+
     drawForm.addEventListener('submit', (event) => {
       event.preventDefault();
       if (!round) return;
@@ -402,6 +490,10 @@
         return;
       }
 
+      recordDraw(person);
+    });
+
+    function recordDraw(person) {
       round.drawn.add(person);
       saveRound();
       appendResult(person);
@@ -409,7 +501,7 @@
       setError(personInput, personError);
       render();
       latestResult.focus();
-    });
+    }
 
     totalInput.addEventListener('input', () => setError(totalInput, totalError));
     personInput.addEventListener('input', () => setError(personInput, personError));
